@@ -1,0 +1,7 @@
+*.pyc
+*.egg-info
+tests/server.stdout
+dist/
+build/
+.coverage
+.cache
