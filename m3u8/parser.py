@@ -241,11 +241,30 @@ def _parse_simple_parameter(line, data, cast_to=str):
     return _parse_and_set_simple_parameter_raw_value(line, data, cast_to, True)
 
 def _parse_cueout(line, state):
-    param, value = line.split(':', 1)
-    res = re.match('.*Duration=(.*),SCTE35=(.*)$', value)
-    if res:
-        state['current_cue_out_duration'] = res.group(1)
-        state['current_cue_out_scte35'] = res.group(2)
+    """TODO: Implement this function"""
+    # Remove the EXT-X-CUE-OUT prefix
+    content = line.replace(protocol.ext_x_cue_out + ':', '', 1)
+    
+    if content:
+        # Check if it's just a duration (like "30.0") or attribute list
+        if '=' in content:
+            # Parse as attribute list (like "DURATION=30.0,SCTE35-OUT=...")
+            params = ATTRIBUTELISTPATTERN.split(content)[1::2]
+            for param in params:
+                if '=' in param:
+                    name, value = param.split('=', 1)
+                    name = normalize_attribute(name)
+                    if name == 'duration':
+                        state['current_cue_out_duration'] = float(remove_quotes(value))
+                    elif name.startswith('scte35'):
+                        state['current_cue_out_scte35'] = remove_quotes(value)
+        else:
+            # Just a duration value (like "30.0")
+            try:
+                state['current_cue_out_duration'] = float(content.strip())
+            except ValueError:
+                # If it's not a number, treat as SCTE-35 data
+                state['current_cue_out_scte35'] = content.strip()
 
 def string_to_lines(string):
     return string.strip().replace('\r\n', '\n').split('\n')
